@@ -40,13 +40,22 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--ground); }
-  body { display: flex; color: var(--ink); font-family: var(--sans); }
+  /* 칸 배치: 폴더·세션(tree) · 결과(answers) · 본문(main) 을 grid 영역으로 놓는다.
+     실제 grid-template 은 고른 배치에 따라 스크립트(applyLayout)가 정한다. */
+  :root { --tw: 300px; --aw: 270px; --sw: 320px; --fw: 200px; }
+  body { display: grid; grid-template-columns: var(--tw) var(--aw) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: "tree answers main"; color: var(--ink); font-family: var(--sans); }
+  #tree { grid-area: tree; } #sessions { grid-area: sess; } #answers { grid-area: answers; } main { grid-area: main; }
+  /* 폴더·세션을 따로 표시할 때: 폴더 칸은 펼침 화살표 없이 폴더만, 세션 칸은 고른 폴더의 세션 */
+  .list button.folder.flat { padding-left: 14px; }
+  .list button.folder.flat::before { content: none; }
+  #sessList button.sess { padding-left: 14px; }
+  #layoutPop .opt { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); cursor: pointer; padding-bottom: 6px; margin-bottom: 2px; border-bottom: 1px solid var(--rule); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* 왼쪽 두 칸: 폴더·세션 트리, 결과 목록 */
-  .col { flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--rule); min-width: 0; background: var(--paper); }
-  #tree { width: 300px; }
-  #answers { width: 270px; background: var(--ground); }
+  /* 경계선은 배치에 따라 applyLayout 이 붙인다 */
+  .col { display: flex; flex-direction: column; border-right: 1px solid var(--rule); min-width: 0; min-height: 0; background: var(--paper); }
+  #answers { background: var(--ground); }
   .col h1 { display: flex; align-items: baseline; gap: 6px; margin: 0; padding: 14px 14px 10px; font: 600 11.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--rule); }
   .col h1 .n { font-weight: 400; margin-left: auto; letter-spacing: 0; text-transform: none; }
   .col input[type=search] { margin: 10px 10px 4px; padding: 6px 9px; border: 1px solid var(--rule); border-radius: 6px; background: var(--ground); color: inherit; font: 12.5px var(--sans); }
@@ -81,7 +90,34 @@
   #hiddenBar button { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
 
   /* 본문 */
-  main { flex: 1; overflow-y: auto; min-width: 0; }
+  main { overflow-y: auto; min-width: 0; min-height: 0; }
+  /* 배치 고르기: 막대 오른쪽 [배치] 버튼 아래 미리보기 그림들 */
+  #layoutPop { position: absolute; top: calc(100% + 4px); right: 24px; z-index: 5; display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); }
+  #layoutPop[hidden] { display: none; }
+  #layoutPop .lay { display: grid; gap: 2px; height: 58px; padding: 3px; border: 1px solid var(--rule); border-radius: 6px; background: var(--ground); cursor: pointer; }
+  #layoutPop .lay:hover { border-color: var(--accent); }
+  #layoutPop .lay.on { border: 2px solid var(--accent); padding: 2px; }
+  #layoutPop .lay span { display: flex; align-items: center; justify-content: center; border-radius: 3px; font: 500 10px var(--sans); color: var(--muted); background: var(--soft); min-width: 0; overflow: hidden; }
+  #layoutPop .lay span.m { background: var(--paper); color: var(--ink); }
+  #layoutPop .grp { display: grid; gap: 8px; margin-bottom: 4px; }
+  #layoutPop .grp.wide { grid-template-columns: repeat(4, 92px); }
+  #layoutPop .grp.tall { grid-template-columns: repeat(6, 54px); }
+  #layoutPop .grp.tall .lay { height: 86px; }
+  #layoutPop .cap { font: 600 11px var(--mono); letter-spacing: 0.06em; color: var(--muted); }
+  #layoutPop .note { font-size: 11.5px; color: var(--muted); }
+  /* 분할선: 칸 경계 위에 띄운 손잡이 (fixed 라 grid 칸을 차지하지 않는다) */
+  #splitters { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+  #splitters[hidden] { display: none; }
+  .split { position: absolute; pointer-events: auto; touch-action: none; }
+  .split.col { width: 6px; cursor: col-resize; }
+  .split.row { height: 6px; cursor: row-resize; }
+  .split::after { content: ''; position: absolute; background: transparent; transition: background 0.12s; }
+  .split.col::after { left: 2px; width: 2px; top: 0; bottom: 0; }
+  .split.row::after { top: 2px; height: 2px; left: 0; right: 0; }
+  .split:hover::after, .split.on::after { background: var(--accent); }
+  body.resizing { user-select: none; }
+  body.resizing.col, body.resizing.col * { cursor: col-resize !important; }
+  body.resizing.row, body.resizing.row * { cursor: row-resize !important; }
   .bar { position: sticky; top: 0; z-index: 2; display: flex; gap: 12px; align-items: center; padding: 8px 32px; font-size: 12px; color: var(--muted); background: var(--ground); border-bottom: 1px solid var(--rule); }
   #meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-size: 11.5px; }
   .bar .r { margin-left: auto; display: flex; gap: 10px; align-items: center; flex: none; }
@@ -184,16 +220,21 @@
   .fig-fallback img { border: 1px solid var(--rule); border-radius: 6px; background: #fff; max-width: 100%; }
   .mermaid-err { font-size: 12px; color: var(--warn); }
 
-  @media (max-width: 1300px) { #tree { width: 260px; } #answers { width: 230px; } }
-  @media (max-width: 900px) { #tree { display: none; } #answers { width: 200px; } .doc, .bar { padding-left: 16px; padding-right: 16px; } }
+  @media (max-width: 1300px) { :root { --tw: 260px; --aw: 230px; --sw: 280px; --fw: 180px; } }
+  /* 좁으면 폴더·세션 칸을 접는다 (grid 영역에서는 applyLayout 이 뺀다) */
+  @media (max-width: 900px) { :root { --aw: 200px; --sw: 220px; } .doc, .bar { padding-left: 16px; padding-right: 16px; } }
 </style>
 </head>
 <body>
 <section class="col" id="tree">
-  <h1>폴더 · 세션<span class="n" id="treeCount"></span></h1>
+  <h1><span id="treeTitle">폴더 · 세션</span><span class="n" id="treeCount"></span></h1>
   <input type="search" id="sessionFilter" placeholder="세션 제목·응답 검색">
   <div id="hiddenBar" hidden><span id="hiddenCount"></span><button type="button" id="unhide" title="이 브라우저에서 지운 응답·세션을 모두 다시 보입니다">되돌리기</button></div>
   <div class="list" id="treeList"></div>
+</section>
+<section class="col" id="sessions" style="display: none">
+  <h1>세션<span class="n" id="sessCount"></span></h1>
+  <div class="list" id="sessList"></div>
 </section>
 <section class="col" id="answers">
   <h1>결과<span class="n" id="answerCount"></span></h1>
@@ -207,11 +248,14 @@
       <button id="copyHtml" class="btn" type="button" title="서식을 살린 HTML 로 복사합니다. Confluence·Notion·메일·Word 같은 편집기에 붙이면 표·카드·도식(이미지)이 그대로 들어가고, 코드 편집기에 붙이면 HTML 소스가 들어갑니다.">HTML 복사</button>
       <button id="copy" class="btn" type="button">원문 복사</button>
       <button id="del" class="btn" type="button" title="이 응답을 목록에서 지웁니다. 이 브라우저에서만 숨기며 기록 파일과 /md pane 에는 남습니다. 왼쪽 '되돌리기'로 다시 보입니다.">삭제</button>
+      <button id="layoutBtn" class="btn" type="button" aria-haspopup="true" aria-expanded="false" title="폴더·세션, 결과, 본문 칸을 어디에 둘지 고릅니다">배치</button>
       <label><input type="checkbox" id="follow" checked> 최신 따라가기</label>
     </span>
+    <div id="layoutPop" hidden></div>
   </div>
   <article class="doc flow" id="body"><p class="empty">아직 Claude 응답이 없습니다.</p></article>
 </main>
+<div id="splitters"></div>
 <script>
   // 상태: 모든 세션 기록, 현재 고른 폴더/세션/결과
   const records = new Map()      // id -> 세션 기록 (sessions/<id>.js)
@@ -224,6 +268,8 @@
   let folder = saved.folder || ALL, session = saved.session || ALL, current = null, shown = null
   // 펼친 폴더. 처음이면 고른 폴더만 펼친다.
   const expanded = new Set(Array.isArray(saved.expanded) ? saved.expanded : folder === ALL ? [] : [folder])
+  // 폴더·세션 따로 표시 (배치 고르기 창의 체크 상자)
+  let split = (() => { try { return localStorage.getItem('mdhub.split') === '1' } catch { return false } })()
   const follow = document.getElementById('follow')
   const filter = document.getElementById('sessionFilter')
 
@@ -336,6 +382,42 @@
     render()
   }
 
+  // 따로 표시: 폴더 칸에는 폴더만, 세션 칸에는 고른 폴더(전체면 모든 폴더)의 세션
+  function renderSplit(tl, q, fs) {
+    let shownFolders = 0
+    for (const f of fs) {
+      if (q && !sessionsIn(f.key).some(r => matches(r, q))) continue
+      shownFolders++
+      const b = button(tl, `folder flat${folder === f.key ? ' on' : ''}`, [
+        ['s', baseName(f.root), f.live],
+        ['t', `세션 ${f.sessions} · 결과 ${f.answers} · ${when(f.updatedAt)}`],
+      ], () => { folder = f.key; session = ALL; follow.checked = true; remember(); render() })
+      b.title = f.root
+    }
+    if (q && shownFolders === 0) tl.insertAdjacentHTML('beforeend', '<div class="none">찾는 폴더가 없습니다.</div>')
+
+    // 좁은 창이라 폴더 칸이 접혔으면 폴더를 고를 수 없으니 모든 폴더의 세션을 보인다
+    const folded = $('tree').style.display === 'none'
+    const sl = $('sessList'); sl.innerHTML = ''
+    const ss = folded ? sessionsIn(ALL).filter(r => matches(r, q)) : visibleSessions()
+    const here = folded ? null : fs.find(f => f.key === folder)
+    $('sessCount').textContent = ss.length
+    button(sl, 'all' + (session === ALL && (!folded || folder === ALL) ? ' on' : ''), [
+      ['s', here ? `${baseName(here.root)} 전체` : '모든 세션'],
+      ['t', here ? '이 폴더 세션의 결과를 시간순으로' : '모든 세션의 결과를 시간순으로'],
+    ], () => { if (folded) folder = ALL; session = ALL; follow.checked = true; remember(); render() })
+    for (const r of ss) {
+      const state = r.endedAt ? '종료' : '진행 중'
+      const sb = button(sl, `sess${session === r.id ? ' on' : ''}`, [
+        ['s2', titleOf(r), !r.endedAt],
+        ['t', `${here ? '' : baseName(r.root) + ' · '}결과 ${shownAnswers(r).length} · ${when(r.updatedAt)} · ${state}`],
+      ], () => { folder = folderKey(r.root); session = r.id; follow.checked = true; remember(); render() })
+      sb.title = `${titleOf(r)}\n${r.root}\n${r.id}`
+      addDel(sb, '이 세션의 결과를 목록에서 지웁니다 (이 브라우저에서만)', () => hideSession(r))
+    }
+    if (ss.length === 0) sl.insertAdjacentHTML('beforeend', `<div class="none">${q ? '찾는 세션이 없습니다.' : '세션이 없습니다.'}</div>`)
+  }
+
   function render() {
     // 고른 것이 사라졌으면 전체로 (기록을 다 읽은 뒤에만 판단한다)
     if (order.every(id => records.has(id)) && !pendingFocus) {
@@ -362,6 +444,8 @@
     button(tl, 'all' + (folder === ALL ? ' on' : ''), [['s', '전체'], ['t', '모든 세션의 결과를 시간순으로']], () => {
       folder = ALL; session = ALL; follow.checked = true; remember(); render()
     })
+    if (split) renderSplit(tl, q, fs)
+    else {
     let shownSessions = 0
     for (const f of fs) {
       const ss = sessionsIn(f.key).filter(r => matches(r, q))
@@ -392,6 +476,7 @@
       }
     }
     if (q && shownSessions === 0) tl.insertAdjacentHTML('beforeend', '<div class="none">찾는 세션이 없습니다.</div>')
+    }
 
     const list = answersInScope()
     if (follow.checked || !list.some(a => keyOf(a) === current)) current = list.length ? keyOf(list[list.length - 1]) : null
@@ -978,6 +1063,283 @@
     if (pendingFocus && records.has(pendingFocus)) { folder = folderKey(records.get(pendingFocus).root); expanded.add(folder); pendingFocus = null; remember() }
     render()
   }, 300)
+  // ── 칸 배치 ─────────────────────────────────────────────────────────
+  //   areas: 칸 지도 (grid-template-areas 의 줄들). tree=폴더·세션, answers=결과, main=본문
+  //   cols/rows: 열 너비·행 높이. 'tree' 'answers' 를 쓰면 그 칸의 기본 너비(var(--tw) 등)
+  //   drop: 창이 좁으면(900px 이하) 폴더·세션 칸을 접는 배치. 접을 때는 옆의 결과(없으면 본문) 칸이 그 자리를 채운다.
+  const W = { tree: 'var(--tw)', answers: 'var(--aw)', side: 'var(--sw)', folder: 'var(--fw)', fill: 'minmax(0, 1fr)' }
+  const fr = n => `minmax(0, ${n}fr)`
+  const LAYOUTS = [
+    { id: 'tam', group: 'wide', drop: true, areas: ['tree answers main'], cols: [W.tree, W.answers, W.fill] },
+    { id: 'atm', group: 'wide', drop: true, areas: ['answers tree main'], cols: [W.answers, W.tree, W.fill] },
+    { id: 'tma', group: 'wide', drop: true, areas: ['tree main answers'], cols: [W.tree, W.fill, W.answers] },
+    { id: 'amt', group: 'wide', drop: true, areas: ['answers main tree'], cols: [W.answers, W.fill, W.tree] },
+    { id: 'mta', group: 'wide', drop: true, areas: ['main tree answers'], cols: [W.fill, W.tree, W.answers] },
+    { id: 'mat', group: 'wide', drop: true, areas: ['main answers tree'], cols: [W.fill, W.answers, W.tree] },
+    { id: 'stack-l', group: 'wide', drop: true, stack: true, areas: ['tree main', 'answers main'], cols: [W.side, W.fill], rows: [fr(2), fr(3)] },
+    { id: 'stack-r', group: 'wide', drop: true, stack: true, areas: ['main tree', 'main answers'], cols: [W.fill, W.side], rows: [fr(2), fr(3)] },
+    // 세로 모니터: 목록을 위나 아래에 가로로 펴고 본문은 넓게
+    { id: 'top2', group: 'tall', areas: ['tree answers', 'main main'], cols: [fr(2), fr(3)], rows: [fr(1), fr(2)] },
+    { id: 'bottom2', group: 'tall', areas: ['main main', 'tree answers'], cols: [fr(2), fr(3)], rows: [fr(2), fr(1)] },
+    { id: 'rows3', group: 'tall', areas: ['tree', 'answers', 'main'], cols: [W.fill], rows: [fr(1), fr(1), fr(3)] },
+    { id: 'main-top', group: 'tall', areas: ['main', 'tree', 'answers'], cols: [W.fill], rows: [fr(3), fr(1), fr(1)] },
+    { id: 'tree-l', group: 'tall', areas: ['tree answers', 'tree main'], cols: [W.tree, W.fill], rows: [fr(1), fr(2)] },
+    { id: 'tree-r', group: 'tall', areas: ['answers tree', 'main tree'], cols: [W.fill, W.tree], rows: [fr(1), fr(2)] },
+  ]
+  const GROUPS = { wide: '가로 모니터', tall: '세로 모니터' }
+  const PART = { tree: '폴더', sess: '세션', answers: '결과', main: '본문' }
+  const fullName = c => ({ tree: split ? '폴더' : '폴더·세션', sess: '세션', answers: '결과', main: '본문' })[c]
+  const PANES = [['tree', 'tree'], ['sess', 'sessions'], ['answers', 'answers']]   // [칸 이름, 요소 id]
+
+  // 따로 표시할 때의 지도: 폴더 칸(tree)을 나눠 세션 칸(sess)을 만든다
+  //   폴더 칸이 여러 행에 걸치면 → 첫 행은 폴더, 나머지는 세션
+  //   여러 열에 걸치면          → 첫 열은 폴더, 나머지는 세션
+  //   쌓기 배치(stack)          → 폴더 행 아래에 같은 높이의 세션 행을 끼운다
+  //   그 밖                     → 폴더 열 오른쪽에 세션 열을 끼운다 (고정 너비면 폴더는 좁게)
+  function withSess(l) {
+    const grid = l.areas.map(r => r.split(' '))
+    const cols = [...(l.cols || [W.fill])], rows = [...(l.rows || [fr(1)])]
+    const ys = [...new Set(grid.flatMap((r, y) => r.includes('tree') ? [y] : []))]
+    const xs = [...new Set(grid.flatMap(r => r.flatMap((c, x) => c === 'tree' ? [x] : [])))].sort((a, b) => a - b)
+    if (ys.length > 1) grid.forEach((r, y) => { if (y !== ys[0]) r.forEach((c, x) => { if (c === 'tree') r[x] = 'sess' }) })
+    else if (xs.length > 1) grid.forEach(r => r.forEach((c, x) => { if (c === 'tree' && x !== xs[0]) r[x] = 'sess' }))
+    else if (l.stack) {
+      const y = ys[0]
+      grid.splice(y + 1, 0, grid[y].map(c => c === 'tree' ? 'sess' : c))
+      rows.splice(y + 1, 0, rows[y])
+    } else {
+      const x = xs[0]
+      grid.forEach(r => r.splice(x + 1, 0, r[x] === 'tree' ? 'sess' : r[x]))
+      if (cols[x] === W.tree) { cols[x] = W.folder; cols.splice(x + 1, 0, W.tree) } else cols.splice(x + 1, 0, cols[x])
+    }
+    return { ...l, id: `${l.id}/split`, areas: grid.map(r => r.join(' ')), cols, rows }
+  }
+  const eff = (l = layout) => split ? withSess(l) : l
+
+  // 세션 칸은 따로 표시할 때만. 검색창·지운 항목 줄은 세션 칸으로 옮긴다.
+  function applySplitDom() {
+    const host = split ? $('sessions') : $('tree')
+    const list = split ? $('sessList') : $('treeList')
+    host.insertBefore(filter, list)
+    host.insertBefore($('hiddenBar'), list)
+    $('sessions').style.display = split ? '' : 'none'
+    $('treeTitle').textContent = split ? '폴더' : '폴더 · 세션'
+    filter.placeholder = split ? '세션 제목·응답 검색 (폴더도 거른다)' : '세션 제목·응답 검색'
+  }
+  const narrowMq = matchMedia('(max-width: 900px)')
+  let layout = (() => { try { const id = localStorage.getItem('mdhub.layout'); return LAYOUTS.find(l => l.id === id) || LAYOUTS[0] } catch { return LAYOUTS[0] } })()
+
+  // 폴더·세션 칸을 접은 지도: tree 칸을 맞닿은 결과(없으면 본문) 칸으로 바꾸고, tree 만 있던 열·행은 0 으로
+  function foldTree(l) {
+    const grid = l.areas.map(r => r.split(' '))
+    const at = (y, x) => (grid[y] || [])[x]
+    let fill = 'main'
+    grid.forEach((row, y) => row.forEach((c, x) => {
+      if (c !== 'tree') return
+      const near = [at(y, x - 1), at(y, x + 1), at(y - 1, x), at(y + 1, x)]
+      if (near.includes('sess')) fill = 'sess'
+      else if (fill !== 'sess' && near.includes('answers')) fill = 'answers'
+    }))
+    const cols = (l.cols || [W.fill]).map((w, x) => grid.every(r => r[x] === 'tree') ? '0px' : w)
+    const rows = (l.rows || [fr(1)]).map((h, y) => grid[y].every(c => c === 'tree') ? '0px' : h)
+    return { areas: grid.map(r => r.map(c => c === 'tree' ? fill : c).join(' ')), cols, rows }
+  }
+
+  // 칸 크기: 배치마다 따로 저장 ({ id: { cols, rows } }). 분할선을 끌면 바뀌고, 두 번 누르면 기본으로.
+  const sizes = (() => { try { return JSON.parse(localStorage.getItem('mdhub.sizes') || '{}') || {} } catch { return {} } })()
+  const saveSizes = () => { try { localStorage.setItem('mdhub.sizes', JSON.stringify(sizes)) } catch {} }
+  function sized(l) {
+    const s = sizes[l.id] || {}
+    const cols = l.cols || [W.fill], rows = l.rows || [fr(1)]
+    return { ...l, cols: Array.isArray(s.cols) && s.cols.length === cols.length ? s.cols : cols, rows: Array.isArray(s.rows) && s.rows.length === rows.length ? s.rows : rows }
+  }
+
+  function applyLayout() {
+    const fold = layout.drop && narrowMq.matches
+    const cur = sized(eff())
+    const g = fold ? foldTree(cur) : { areas: cur.areas, cols: cur.cols, rows: cur.rows }
+    const s = document.body.style
+    s.gridTemplateColumns = g.cols.join(' ')
+    s.gridTemplateRows = g.rows.join(' ')
+    s.gridTemplateAreas = g.areas.map(r => `"${r}"`).join(' ')
+    $('tree').style.display = fold ? 'none' : ''
+    // 경계선: 오른쪽·아래 이웃이 있으면 그쪽에, 왼쪽·위 이웃이 본문이면 그쪽에도 (선이 겹치지 않게)
+    const grid = g.areas.map(r => r.split(' '))
+    for (const [id, elId] of PANES) {
+      if (id === 'sess' && !split) continue
+      const side = { left: false, right: false, top: false, bottom: false }
+      grid.forEach((row, y) => row.forEach((c, x) => {
+        if (c !== id) return
+        const r = row[x + 1], l = row[x - 1], d = (grid[y + 1] || [])[x], u = (grid[y - 1] || [])[x]
+        if (r && r !== id) side.right = true
+        if (d && d !== id) side.bottom = true
+        if (l === 'main') side.left = true
+        if (u === 'main') side.top = true
+      }))
+      const el = $(elId)
+      for (const [k, on] of Object.entries(side)) el.style[`border${k[0].toUpperCase()}${k.slice(1)}`] = on ? '1px solid var(--rule)' : '0'
+    }
+    placeSplitters(grid)
+  }
+
+  // ── 분할선 ──────────────────────────────────────────────────────────
+  //   서로 다른 칸이 맞닿은 열/행 경계마다 손잡이를 둔다 (본문이 두 행에 걸치면 그 구간에는 없다).
+  //   끄는 동안은 모든 트랙을 px 로 그리고, 놓으면 고정 너비 칸은 px, 늘어나는 칸은 그 px 를 fr 비율로 저장한다.
+  const MIN = { main: 280, other: 120 }
+  // 계산값에는 grid-template-areas 가 만든 줄 이름([tree-start] 등)이 섞여 있어 걷어낸다
+  //   레이아웃 전에 읽으면 minmax(...) 가 그대로 나오므로 먼저 레이아웃을 강제한다
+  function tracks(dim) {
+    void document.body.offsetHeight
+    const v = getComputedStyle(document.body)[dim === 'col' ? 'gridTemplateColumns' : 'gridTemplateRows']
+    return v.replace(/\[[^\]]*\]/g, ' ').replace(/minmax\([^)]*\)/g, 'NaN').trim().split(/\s+/).map(Number.parseFloat)
+  }
+  let gridNow = []
+  function placeSplitters(grid) {
+    gridNow = grid
+    const host = $('splitters'); host.innerHTML = ''
+    const cw = tracks('col'), rh = tracks('row')
+    const edge = a => a.reduce((acc, v) => (acc.push(acc[acc.length - 1] + v), acc), [0])
+    const xs = edge(cw), ys = edge(rh)
+    const add = (dim, i, j, from, to) => {
+      const h = document.createElement('div')
+      h.className = `split ${dim}`
+      h.title = '끌어서 칸 크기 조절 · 두 번 누르면 이 배치의 기본 크기로'
+      if (dim === 'col') Object.assign(h.style, { left: `${xs[j] - 3}px`, top: `${ys[from]}px`, height: `${ys[to] - ys[from]}px` })
+      else Object.assign(h.style, { top: `${ys[j] - 3}px`, left: `${xs[from]}px`, width: `${xs[to] - xs[from]}px` })
+      h.onpointerdown = ev => startDrag(ev, h, dim, i, j)
+      h.ondblclick = () => { delete sizes[eff().id]; saveSizes(); applyLayout() }
+      host.appendChild(h)
+    }
+    // 경계 i|j: i 트랙과 그다음 보이는 트랙 j 사이 (접혀서 0 인 트랙은 건너뛴다).
+    //   두 칸이 다른 행(열)들의 연속 구간마다 손잡이 하나
+    const pairs = a => a.flatMap((v, i) => { if (!v) return []; const j = a.findIndex((w, k) => k > i && w); return j < 0 ? [] : [[i, j]] })
+    for (const [i, j] of pairs(cw)) {
+      let run = null
+      for (let y = 0; y <= grid.length; y++) {
+        const cut = y < grid.length && grid[y][i] !== grid[y][j]
+        if (cut && run === null) run = y
+        if (!cut && run !== null) { add('col', i, j, run, y); run = null }
+      }
+    }
+    for (const [i, j] of pairs(rh)) {
+      let run = null
+      for (let x = 0; x <= cw.length; x++) {
+        const cut = x < cw.length && grid[i][x] !== grid[j][x]
+        if (cut && run === null) run = x
+        if (!cut && run !== null) { add('row', i, j, run, x); run = null }
+      }
+    }
+  }
+  // 이 트랙에 본문이 있으면 본문 최소 크기를 지킨다
+  function minOf(dim, i) {
+    const cells = dim === 'col' ? gridNow.map(r => r[i]) : gridNow[i]
+    return cells.includes('main') ? MIN.main : MIN.other
+  }
+  function startDrag(ev, h, dim, i, j) {
+    ev.preventDefault()
+    const start = tracks(dim), pos0 = dim === 'col' ? ev.clientX : ev.clientY
+    if (start.some(Number.isNaN)) return
+    h.setPointerCapture(ev.pointerId)
+    h.classList.add('on')
+    document.body.classList.add('resizing', dim)
+    const prop = dim === 'col' ? 'gridTemplateColumns' : 'gridTemplateRows'
+    const lo = Math.min(start[i], minOf(dim, i)), hi = Math.min(start[j], minOf(dim, j))
+    // 끄는 동안 손잡이를 다시 만들면 포인터를 잡은 요소가 사라지므로, 이 손잡이만 따라 옮긴다
+    const side = dim === 'col' ? 'left' : 'top', at0 = parseFloat(h.style[side])
+    let now = start
+    h.onpointermove = e => {
+      let d = (dim === 'col' ? e.clientX : e.clientY) - pos0
+      d = Math.max(lo - start[i], Math.min(start[j] - hi, d))
+      now = start.slice(); now[i] = start[i] + d; now[j] = start[j] - d
+      document.body.style[prop] = now.map(v => `${v}px`).join(' ')
+      h.style[side] = `${at0 + d}px`
+    }
+    h.onpointerup = h.onpointercancel = () => {
+      h.onpointermove = h.onpointerup = h.onpointercancel = null
+      h.classList.remove('on')
+      document.body.classList.remove('resizing', 'col', 'row')
+      if (now === start) return   // 누르기만 했으면 (두 번 누르기 포함) 저장하지 않는다
+      const key = dim === 'col' ? 'cols' : 'rows'
+      const prev = sized(eff())[key]
+      // 늘어나는(fr) 트랙은 모두 지금 px 를 비율로, 고정 트랙은 끈 두 개만 px 로
+      const next = prev.map((t, k) => /fr\)?$/.test(t) ? `minmax(0, ${Math.round(now[k]) || 1}fr)` : (k === i || k === j) ? `${Math.round(now[k])}px` : t)
+      const cur = sized(eff())
+      sizes[cur.id] = { cols: cur.cols, rows: cur.rows, [key]: next }
+      saveSizes()
+      applyLayout()
+    }
+  }
+  addEventListener('resize', () => placeSplitters(gridNow))
+  // 고르는 창: 배치마다 작은 그림 한 장 (가로 모니터 / 세로 모니터로 나눈다)
+  function thumbTrack(ws) { return ws.map(w => w === '0px' ? '0' : /var\(--(tw|aw|sw|fw)\)/.test(w) ? '3fr' : w.replace(/^minmax\(0, (\d+)fr\)$/, (_, n) => `${n * 6}fr`)).join(' ') }
+  function drawLayoutPop() {
+    const pop = $('layoutPop'); pop.innerHTML = ''
+    const opt = document.createElement('label')
+    opt.className = 'opt'
+    opt.innerHTML = '<input type="checkbox"> 폴더와 세션을 따로 표시'
+    opt.title = '폴더 칸에는 폴더만, 세션 칸에는 고른 폴더의 세션만 보입니다. 칸 크기는 따로 표시할 때와 아닐 때를 따로 저장합니다.'
+    const cb = opt.querySelector('input')
+    cb.checked = split
+    cb.onchange = () => {
+      split = cb.checked
+      try { localStorage.setItem('mdhub.split', split ? '1' : '0') } catch {}
+      applySplitDom(); applyLayout(); render(); drawLayoutPop()
+    }
+    pop.appendChild(opt)
+    for (const [gid, gname] of Object.entries(GROUPS)) {
+      const cap = document.createElement('div')
+      cap.className = 'cap'
+      cap.textContent = gname
+      pop.appendChild(cap)
+      const box = document.createElement('div')
+      box.className = `grp ${gid}`
+      pop.appendChild(box)
+      for (const l of LAYOUTS.filter(x => x.group === gid)) {
+        const e = eff(l)
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.className = 'lay' + (l.id === layout.id ? ' on' : '')
+        b.style.gridTemplateColumns = gid === 'tall' ? (e.cols || [W.fill]).map(w => /var/.test(w) ? '1fr' : w === W.fill ? '2fr' : w).join(' ') : thumbTrack(e.cols)
+        b.style.gridTemplateRows = (e.rows || [fr(1)]).join(' ')
+        b.style.gridTemplateAreas = e.areas.map(r => `"${r}"`).join(' ')
+        b.title = e.areas.map(r => [...new Set(r.split(' '))].map(fullName).join(' | ')).join('\n')
+        for (const c of split ? ['tree', 'sess', 'answers', 'main'] : ['tree', 'answers', 'main']) {
+          const sp = document.createElement('span')
+          sp.style.gridArea = c
+          if (c === 'main') sp.className = 'm'
+          sp.textContent = PART[c]
+          b.appendChild(sp)
+        }
+        b.onclick = () => {
+          layout = l
+          try { localStorage.setItem('mdhub.layout', l.id) } catch {}
+          applyLayout(); drawLayoutPop()
+        }
+        box.appendChild(b)
+      }
+    }
+    const note = document.createElement('div')
+    note.className = 'note'
+    note.textContent = '칸 경계를 끌면 크기가 바뀌고(배치마다 저장), 두 번 누르면 기본 크기로 돌아갑니다. 가로 모니터 배치는 창 너비가 900px 이하면 폴더·세션 칸을 접습니다.'
+    note.style.maxWidth = '392px'
+    pop.appendChild(note)
+  }
+  function toggleLayoutPop(open) {
+    const pop = $('layoutPop')
+    open = open ?? pop.hidden
+    if (open) drawLayoutPop()
+    pop.hidden = !open
+    $('splitters').hidden = open   // 고르기 창 위로 손잡이가 올라오지 않게
+    $('layoutBtn').setAttribute('aria-expanded', String(open))
+  }
+  $('layoutBtn').onclick = ev => { ev.stopPropagation(); toggleLayoutPop() }
+  $('layoutPop').onclick = ev => ev.stopPropagation()
+  document.addEventListener('click', () => { if (!$('layoutPop').hidden) toggleLayoutPop(false) })
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('layoutPop').hidden) toggleLayoutPop(false) })
+  narrowMq.addEventListener('change', () => { applyLayout(); render() })
+  applySplitDom()
+  applyLayout()
+
   poll()
   setInterval(poll, 1500)
 </script>
